@@ -114,7 +114,7 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswo
 import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig,OWNER_EMAIL} from "./config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
-const wrap=r=>({id:r.id,set:o=>setDoc(r,o),update:o=>updateDoc(r,o),delete:()=>deleteDoc(r),get:async()=>{const s=await getDoc(r);return{id:s.id,exists:s.exists(),data:()=>s.data()}},
+const wrap=r=>({id:r.id,set:o=>setDoc(r,o),merge:o=>setDoc(r,o,{merge:true}),update:o=>updateDoc(r,o),delete:()=>deleteDoc(r),get:async()=>{const s=await getDoc(r);return{id:s.id,exists:s.exists(),data:()=>s.data()}},
  onSnapshot:(n,e)=>onSnapshot(r,s=>n({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata}),e)});
 const FDB={doc:p=>wrap(doc(fs,p)),collection:p=>({doc:id=>wrap(id?doc(fs,p,id):doc(collection(fs,p))),
  onSnapshot:(n,e)=>onSnapshot(collection(fs,p),s=>n({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:s.metadata}),e)})};
@@ -272,7 +272,7 @@ function setSv(t){const e=$('#sv');if(e)e.textContent=t}
 function sched(){setSv('يحفظ…');clearTimeout(ft);ft=setTimeout(flush,700)}
 async function flush(){clearTimeout(ft);if(!Object.keys(dirty).length)return;if(writing){ft=setTimeout(flush,400);return}
  const ch=dirty,date=dDate;dirty={};writing=true;const ref=db&&db.doc('days/'+date);
- const ok=await w(async()=>{try{await ref.update({c:ch})}catch(e){if(e&&e.code==='not-found')await ref.set({date,c:ch});else throw e}},'');
+ const ok=await w(()=>ref.merge({date,c:ch}),'');
  writing=false;if(!ok){if(db)dirty={...ch,...dirty};setSv('ما انحفظ');return}if(!Object.keys(dirty).length)setSv('محفوظ ✓')}
 function setDate(d){flush();oDate=dDate=d;render()}
 
